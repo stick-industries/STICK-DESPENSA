@@ -393,7 +393,7 @@
 // --- datos del proyecto (publicos)
 const URL_SB = 'https://kteqbqdbgopdqjpmoqte.supabase.co';
 const LLAVE = 'sb_publishable_EGNJSPdOJUanVMT808dH2w_x7CHpham';
-const VERSION = '1.0.1';
+const VERSION = '1.0.2';
 const $ = id => document.getElementById(id);
 const leer = (clave, defecto) => { try { const v = localStorage.getItem(clave); return v == null ? defecto : JSON.parse(v); } catch (e) { return defecto; } };
 function nodo(etiqueta, clase, texto) { const n = document.createElement(etiqueta); if (clase) n.className = clase; if (texto != null) n.textContent = texto; return n; }
