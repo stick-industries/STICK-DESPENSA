@@ -4,7 +4,7 @@
    su propia copia, que GitHub Pages deja vivir 10 minutos, y una version recien publicada no llega.
    Solo toca los archivos de esta carpeta: lo que va a Supabase pasa directo a la red.
    Al publicar una version nueva, subir el numero de CACHE. */
-const CACHE = 'despensa-v3';
+const CACHE = 'despensa-v4';
 const BASE = ['./', 'index.html', 'manifest.webmanifest', 'icono.svg', 'icono-180.png', 'icono-512.png', 'logo-secundario.svg'];
 const RAIZ = new URL(self.registration.scope).pathname;
 const fresco = direccion => fetch(direccion, { cache: 'no-cache' });

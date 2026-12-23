@@ -188,6 +188,7 @@
   html.light .hoja .ficha { background: rgba(21,22,27,.05); }
   .hoja .ficha.sel, html.light .hoja .ficha.sel { background: var(--tinta); }
   .hoja-pie { margin: 18px 0 0; font-size: 11px; color: var(--gris); text-align: center; }
+  .hoja-cuerpo { scrollbar-width: thin; scrollbar-color: var(--linea-fuerte) transparent; }   /* en escritorio la barra clara del sistema desentona con la hoja */
 
   /* --- repaso: un producto a la vez, botones grandes */
   .repaso { padding: 4px 0 6px; }
@@ -201,7 +202,13 @@
   .rb.n2 { background: var(--v-fondo-2); color: var(--tinta); }
   html.light .rb.n2 { background: rgba(21,22,27,.06); }
   .rb.sel { box-shadow: inset 0 0 0 1.5px currentColor; }
-  .repaso-saltar { display: block; width: 100%; min-height: 46px; margin-top: 10px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--gris); }
+  .repaso-otros { display: flex; gap: 6px; margin-top: 10px; }   /* Anterior · Saltar · Ya no lo uso */
+  .repaso-otros button { flex: 1; min-height: 46px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--gris); }
+  .repaso-otros .quitar { color: var(--peligro); }
+  .repaso-otros button:disabled { opacity: .35; cursor: default; }
+  .repaso-falta { list-style: none; margin: 14px 0 0; padding: 0; border-top: 1px solid var(--linea); }   /* al terminar: lo que toca comprar */
+  .repaso-falta li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 2px; border-bottom: 1px solid var(--linea); font-size: 15px; }
+  .repaso-falta li span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .repaso .cta { display: block; width: 100%; min-height: 52px; margin-top: 28px; font-size: 15px; letter-spacing: 0; text-transform: none; }
 
   /* --- entrada «Editorial» (STICK UI SYSTEM §6): el logo secundario, el nombre de la app y el boton. Nada mas. */
@@ -393,7 +400,7 @@
 // --- datos del proyecto (publicos)
 const URL_SB = 'https://kteqbqdbgopdqjpmoqte.supabase.co';
 const LLAVE = 'sb_publishable_EGNJSPdOJUanVMT808dH2w_x7CHpham';
-const VERSION = '1.0.2';
+const VERSION = '1.1.0';
 const $ = id => document.getElementById(id);
 const leer = (clave, defecto) => { try { const v = localStorage.getItem(clave); return v == null ? defecto : JSON.parse(v); } catch (e) { return defecto; } };
 function nodo(etiqueta, clase, texto) { const n = document.createElement(etiqueta); if (clase) n.className = clase; if (texto != null) n.textContent = texto; return n; }
@@ -618,6 +625,14 @@ function crear(nombre, d) {
   guardarLocal(); pintar(); subir();
   return p;
 }
+function restaurar(p, d) {   // un producto borrado vuelve: es el mismo renglon de la nube, con datos nuevos
+  p = elVivo(p);
+  const c = { borrado: false, nombre: d.nombre, zona: d.zona, seccion: d.seccion, fijo: d.fijo, nivel: d.nivel, cambio_nivel: new Date().toISOString(), ultima_compra: null };
+  for (const k of LOCALES) delete p[k];
+  Object.assign(p, c); encolarCambio(p, c); movimiento(p, d.nivel, null, false);
+  guardarLocal(); pintar(); subir();
+  return p;
+}
 function ponerNivel(p, n, esCompra) {   // esCompra: se marco en la lista de compras, asi que es compra sin duda
   p = elVivo(p); if (p.nivel === n) return;
   const antes = p.nivel, c = { nivel: n, cambio_nivel: new Date().toISOString() };
@@ -661,9 +676,9 @@ $('nuevo').onsubmit = ev => {
   let nombre = $('texto').value.trim().replace(/\s+/g, ' ').slice(0, 60); if (!nombre) return;
   if (!hogar) { aviso('Conectando con la nube… intente en un momento'); return; }
   nombre = nombre.charAt(0).toUpperCase() + nombre.slice(1);
-  const enLista = vista === 'comprar', ya = productos.find(p => norma(p.nombre) === norma(nombre));
+  const enLista = vista === 'comprar', igual = p => norma(p.nombre) === norma(nombre), ya = vivos().find(igual) || productos.find(igual);   // primero el que esta a la vista; si no, uno borrado con ese nombre
   $('texto').value = '';
-  if (ya && ya.borrado) { const s = sugerir(nombre, enLista ? null : zonaDeVista()); cambiar(ya, { borrado: false, nombre, zona: s.zona, seccion: s.seccion, fijo: enLista ? !unaVez : true, nivel: enLista ? 0 : 2, cambio_nivel: new Date().toISOString(), ultima_compra: null }); return; }
+  if (ya && ya.borrado) { const s = sugerir(nombre, enLista ? null : zonaDeVista()); restaurar(ya, { nombre, zona: s.zona, seccion: s.seccion, fijo: enLista ? !unaVez : true, nivel: enLista ? 0 : 2 }); return; }
   if (ya && enLista) { if (ya.nivel === 2) ponerNivel(ya, 0); else aviso('«' + ya.nombre + '» ya está en la lista'); return; }
   if (ya) { aviso('«' + ya.nombre + '» ya existe en ' + nombreZona(ya.zona)); return; }
   const s = sugerir(nombre, enLista ? null : zonaDeVista());
@@ -694,7 +709,9 @@ function hojaProducto(p) {
   const h = STICK.hoja(p.nombre), yo = () => elVivo(p);
   opciones(h, 'Dónde se guarda', ZONAS, p.zona, v => cambiar(yo(), { zona: v }));
   opciones(h, 'Sección de la tienda', SECCIONES, p.seccion, v => cambiar(yo(), { seccion: v }));
-  const tipo = h.fila(h.bloque('Tipo'), { texto: 'Básico: siempre debe haber', accion: p.fijo ? 'Sí' : 'No', alTocar: () => { cambiar(yo(), { fijo: !yo().fijo }); tipo.lastChild.textContent = yo().fijo ? 'Sí' : 'No'; } });
+  const textoRepaso = () => yo().fijo ? 'Repasar los básicos desde este' : 'Repasar los básicos';
+  const tipo = h.fila(h.bloque('Tipo'), { texto: 'Básico: siempre debe haber', accion: p.fijo ? 'Sí' : 'No', alTocar: () => { cambiar(yo(), { fijo: !yo().fijo }); tipo.lastChild.textContent = yo().fijo ? 'Sí' : 'No'; rep.firstChild.textContent = textoRepaso(); } });
+  const rep = h.fila(h.bloque('Repaso'), { texto: textoRepaso(), accion: 'Empezar', alTocar: () => { h.cerrar(); repaso(false, yo().id); } });   // la forma rapida de hacer inventario
   campoHoja(h, h.bloque('Nombre'), p.nombre, 'Nombre', 'Guardar', v => {
     v = v.charAt(0).toUpperCase() + v.slice(1);
     if (vivos().some(x => x.id !== p.id && norma(x.nombre) === norma(v))) { h.cerrar(); aviso('Ya hay otro producto llamado «' + v + '»'); return; }
@@ -709,39 +726,70 @@ function hojaProducto(p) {
 }
 
 // --- repaso: los basicos uno por uno, en el orden de la casa. Con `sugeridos`, la lista de arranque.
-function repaso(sugeridos) {
+// Es la forma rapida de hacer inventario: un toque por producto (No hay, Poco, Hay o «Ya no lo uso») y al final lo que toca comprar.
+// `desde` es el id de un producto: el repaso empieza en ese y da la vuelta completa.
+function repaso(sugeridos, desde) {
   if (!hogar) { aviso('Conectando con la nube… intente en un momento'); return; }
   const orden = z => ZONAS.findIndex(x => x[0] === z);
-  const lista = sugeridos
+  let lista = sugeridos
     ? SUGERIDOS.filter(s => !vivos().some(p => norma(p.nombre) === norma(s[0]))).map(s => ({ nombre: s[0], zona: s[1], seccion: s[2] }))
     : vivos().filter(p => p.fijo).sort((a, b) => orden(a.zona) - orden(b.zona) || porNombre(a, b));
   if (!lista.length) { aviso(sugeridos ? 'Ya tiene todos los sugeridos' : 'Aún no hay básicos para repasar'); return; }
+  const k = desde ? lista.findIndex(p => p.id === desde) : -1;
+  if (k > 0) lista = lista.slice(k).concat(lista.slice(0, k));
   const h = STICK.hoja(sugeridos ? 'Básicos sugeridos' : 'Repaso'), caja = nodo('div', 'repaso'); h.cuerpo.append(caja);
   const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const llamado = n => p => norma(p.nombre) === norma(n);
+  const quitados = new Set(), puestos = new Set();   // lo que este repaso saco o agrego: asi «Anterior» lo puede corregir
   let i = 0;
+  const boton = (clase, texto, alTocar) => { const b = nodo('button', clase, texto); b.type = 'button'; b.onclick = alTocar; return b; };
+  const sigue = () => { i++; paso(); };
+  const atras = () => {
+    i--;
+    if (!sugeridos) { const p = elVivo(lista[i]); if (quitados.delete(p.id)) cambiar(p, { borrado: false }); }   // vuelve lo que se saco con «Ya no lo uso»
+    paso();
+  };
+  const responder = (it, n) => {   // n: 0, 1 o 2; null si no lo usa
+    if (!sugeridos) { if (n === null) { quitados.add(it.id); cambiar(it, { borrado: true }); } else ponerNivel(it, n); return; }
+    const ya = vivos().find(llamado(it.nombre)) || productos.find(llamado(it.nombre));
+    if (n === null) { if (ya && puestos.delete(ya.id)) cambiar(ya, { borrado: true }); return; }   // solo quita lo que este mismo repaso agrego
+    const d = { nombre: it.nombre, zona: it.zona, seccion: it.seccion, fijo: true, nivel: n };
+    if (!ya) puestos.add(crear(it.nombre, d).id);
+    else if (ya.borrado) puestos.add(restaurar(ya, d).id);   // ya existio y se borro: vuelve el mismo, no uno repetido
+    else ponerNivel(ya, n);
+  };
   const paso = () => {
     caja.textContent = '';
     if (!quieto) caja.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.16, 1, .3, 1)' });
     const barra = nodo('div', 'repaso-avance'), relleno = nodo('i'); relleno.style.transform = 'scaleX(' + (i / lista.length) + ')'; barra.append(relleno);
+    const otros = nodo('div', 'repaso-otros'), anterior = boton('', 'Anterior', atras); anterior.disabled = i === 0; otros.append(anterior);
     if (i >= lista.length) {
       if (!sugeridos) localStorage.setItem('desp-repaso', hoy());
-      const n = porComprar().length, b = nodo('button', 'cta', n ? 'Ver la lista' : 'Cerrar'); b.type = 'button';
-      b.onclick = () => { h.cerrar(); if (n) { vista = 'comprar'; animar = true; pintar(); window.scrollTo(0, 0); } };
+      const faltan = porComprar().sort((a, b) => a.nivel - b.nivel || porNombre(a, b)), n = faltan.length;
+      const ver = boton('cta', n ? 'Ver la lista' : 'Cerrar', () => { h.cerrar(); if (n) { vista = 'comprar'; animar = true; pintar(); window.scrollTo(0, 0); } });
       caja.append(nodo('p', 'repaso-paso', 'Terminado'), barra, nodo('h3', 'repaso-nombre', n ? n + ' por comprar' : 'No falta nada'),
-        nodo('p', 'repaso-dato', sugeridos ? 'Sus básicos quedaron cargados.' : 'La lista de compras ya está al día.'), b);
+        nodo('p', 'repaso-dato', sugeridos ? 'Sus básicos quedaron cargados.' : 'La lista de compras ya está al día.'));
+      caja.append(ver, otros);   // el boton va antes de la lista: con muchos productos no hay que bajar para encontrarlo
+      if (n) {
+        const ul = nodo('ul', 'repaso-falta');
+        for (const p of faltan) { const li = nodo('li'); li.append(nodo('span', '', p.nombre), nodo('span', 'tag' + (p.fijo ? ' n' + p.nivel : ''), p.fijo ? NIVELES[p.nivel] : 'Una vez')); ul.append(li); }
+        caja.append(ul);
+      }
       pintarEstado(); return;
     }
     const it = sugeridos ? lista[i] : elVivo(lista[i]);
+    const ya = sugeridos ? vivos().find(llamado(it.nombre)) : it;   // en sugeridos solo existe si ya se respondio y se volvio con «Anterior»
+    const actual = ya && !ya.borrado ? ya.nivel : -1;
     const botones = nodo('div', 'repaso-botones');
     NIVELES.forEach((nombre, n) => {
-      const b = nodo('button', 'rb n' + n + (!sugeridos && it.nivel === n ? ' sel' : ''), nombre); b.type = 'button';
-      if (!sugeridos && it.nivel === n) b.setAttribute('aria-current', 'true');
-      b.onclick = () => { if (sugeridos) crear(it.nombre, { zona: it.zona, seccion: it.seccion, fijo: true, nivel: n }); else ponerNivel(it, n); i++; paso(); };
+      const b = boton('rb n' + n + (actual === n ? ' sel' : ''), nombre, () => { responder(it, n); sigue(); });
+      if (actual === n) b.setAttribute('aria-current', 'true');
       botones.append(b);
     });
-    const saltar = nodo('button', 'repaso-saltar', sugeridos ? 'No lo uso' : 'Saltar'); saltar.type = 'button'; saltar.onclick = () => { i++; paso(); };
+    if (!sugeridos) otros.append(boton('', 'Saltar', sigue));
+    otros.append(boton(sugeridos ? '' : 'quitar', sugeridos ? 'No lo uso' : 'Ya no lo uso', () => { responder(it, null); sigue(); }));
     caja.append(nodo('p', 'repaso-paso', (i + 1) + ' de ' + lista.length + ' · ' + nombreZona(it.zona)), barra, nodo('h3', 'repaso-nombre', it.nombre),
-      nodo('p', 'repaso-dato', sugeridos ? '¿Lo maneja en casa? Marque cómo está hoy.' : it.ultima_compra ? 'Última compra: ' + hace(it.ultima_compra) + '.' : 'Sin compras registradas.'), botones, saltar);
+      nodo('p', 'repaso-dato', sugeridos ? '¿Lo maneja en casa? Marque cómo está hoy.' : it.ultima_compra ? 'Última compra: ' + hace(it.ultima_compra) + '.' : 'Sin compras registradas.'), botones, otros);
   };
   paso();
 }
