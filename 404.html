@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>STICK DESPENSA se mudó</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta http-equiv="refresh" content="0;url=https://stick-despensa.vercel.app/">
+<script>
+// STICK DESPENSA se mudó a https://stick-despensa.vercel.app/ . Esta página retira lo que la versión
+// vieja dejó en este navegador y lleva a la nueva. Solo toca lo de DESPENSA: esta dirección
+// (stick-industries.github.io) la comparten otras apps.
+try {
+  if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistrations().then(function (rs) {
+    rs.forEach(function (r) { if (r.scope.indexOf('/STICK-DESPENSA/') > -1) r.unregister(); });
+  });
+  if (window.caches) caches.keys().then(function (ks) {
+    ks.forEach(function (k) { if (k.indexOf('despensa-') === 0) caches.delete(k); });
+  });
+  // La sesión y la copia de los productos ya no sirven aquí (los datos están en la nube).
+  // `desp-cola` (cambios sin subir, si los hubiera) no se borra.
+  ['desp-sesion', 'desp-productos', 'desp-hogar', 'desp-repaso'].forEach(function (k) { localStorage.removeItem(k); });
+} catch (e) {}
+location.replace('https://stick-despensa.vercel.app/');
+</script>
+<style>body{background:#1E1F1F;color:#f4f4f2;font-family:system-ui,sans-serif;display:grid;place-items:center;height:100vh;margin:0}a{color:#f4f4f2}</style>
+</head><body><p>STICK DESPENSA se mudó a <a href="https://stick-despensa.vercel.app/">stick-despensa.vercel.app</a></p></body></html>

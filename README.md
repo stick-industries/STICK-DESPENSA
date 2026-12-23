@@ -1,8 +1,9 @@
 # STICK DESPENSA
 
-Inventario de la comida y el aseo de la casa. Una sola página (`index.html`), sin
-dependencias; entra con Google y lee la nube de STICK SUITE.
+La app se mudó a <https://stick-despensa.vercel.app/>.
 
-La fuente vive en el proyecto STICK DESPENSA (`web/`); este repositorio solo guarda lo publicado.
+Este repositorio solo mantiene la dirección anterior (`stick-industries.github.io/STICK-DESPENSA/`)
+llevando a la nueva: `index.html` y `404.html` redirigen, y `sw.js` retira la copia que la versión
+vieja dejó guardada en el navegador.
 
 STICK INDUSTRIES
